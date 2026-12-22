@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folio • Paperback layout calculator</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:970px;padding:4vw;background:#f8f6ee;color:#153b37;font:16px/1.5 system-ui}header{border-bottom:1px solid;padding-bottom:12px;letter-spacing:3px;font-size:12px}h1{font:normal clamp(36px,6vw,63px)/1.05 Georgia;margin:30px 0 15px}main{display:grid;grid-template-columns:1fr 1.15fr;gap:30px;margin:32px 0}section{padding:24px;border-radius:12px;background:#e2ece4}label{display:block;font-weight:600;margin-bottom:16px}select,input,button{display:block;margin-top:6px;border:1px solid #718a81;background:white;border-radius:6px;font:inherit;width:100%;padding:10px;color:inherit}button{background:#153b37;color:white;cursor:pointer}dl{margin:0}dd{font:25px Georgia;margin:0 0 14px}dt,small,footer{font-size:14px}a{color:inherit}svg{display:block;margin:auto;width:100%;height:220px}footer{border-top:1px solid;padding-top:16px}#err{color:#8f2f17;font-weight:bold}@media(max-width:680px){main{grid-template-columns:1fr}}@media print{button{display:none}main{grid-template-columns:1fr 1fr}}
+</style>
+<header>FOLIO &nbsp; / &nbsp; INDEPENDENT PUBLISHING</header>
+<h1>Plan your paperback interior</h1>
+<p>Choose your print settings to calculate the PDF page size and minimum margins. All calculations run offline.</p>
+<main><form id="controls">
+<label>Finished trim, inches<select id="trim"><option>6 × 9</option><option>5 × 8</option><option>5.06 × 7.81</option><option>5.25 × 8</option><option>5.5 × 8.5</option></select></label>
+<label>Ink and paper<select id="paper"><option>Black on white</option><option>Black on cream</option><option>Black on groundwood</option><option>Standard color on white</option><option>Premium color on white</option></select></label>
+<label>Final page count<input id="pages" type="number" value="240" min="24" max="828" required></label>
+<label>Artwork<select id="bleed"><option>No bleed</option><option>Extends to the edge</option></select></label>
+<label>Display units<select id="unit"><option>Inches</option><option>Millimeters</option></select></label>
+<button type="button" id="print">Print or save layout sheet</button>
+</form>
+<section aria-live="polite"><div id="err" role="alert"></div><div id="results">
+<svg viewBox="0 0 240 210" role="img" aria-label="Right-hand page. Orange is bleed. Green shows the area within minimum margins.">
+<rect id="page" fill="#edb58c"/><rect id="cut" fill="#fffdf7" stroke="#32655b"/><rect id="safe" fill="#b5d3c4" stroke="#32655b" stroke-dasharray="3 3"/>
+<text x="120" y="106" text-anchor="middle" fill="#153b37" font-size="12">Right page</text></svg>
+<dl><dt>PDF page dimensions</dt><dd id="size"></dd><dt>Minimum inside margin (gutter)</dt><dd id="inside"></dd><dt>Minimum top, bottom and outside margins</dt><dd id="outside"></dd></dl>
+<small>Mirror the gutter on left pages. Green marks the text area. Orange shows any bleed beyond trim. For bleed, supply a PDF with the same page dimensions throughout.</small>
+</div></section></main>
+<footer>Based on <a href="https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6">Amazon KDP paperback specifications</a> for the US marketplace. Metric values convert the inch specification, rounded up to 0.01 mm for margins. Verify the final PDF in Print Previewer. Independent tool, no Amazon endorsement.
+</footer>
+<script id="math">
+function layout(w,h,p,stock,b){
+ const lo=stock===3?72:24,hi=[828,776,812,600,828][stock];
+ if(!Number.isInteger(p)||p<lo||p>hi||!hi) throw Error('Use a whole page count from '+lo+' to '+hi+' for this paper.');
+ return {width:w+(b ? 0.125 : 0),height:h+(b ? 0.25 : 0),inner:[.375,.5,.625,.75,.875][[150,300,500,700,828].findIndex(x=>p<=x)],outer:b ? 0.375 : 0.25};
+}
+</script>
+<script>
+const el=id=>document.getElementById(id);
+function update(){
+ try{
+ const [w,h]=el('trim').value.split(' × ').map(Number),b=el('bleed').selectedIndex===1;
+ const {width,height,inner,outer}=layout(w,h,el('pages').valueAsNumber,el('paper').selectedIndex,b);
+ const metric=el('unit').selectedIndex===1;
+ const fmt=(v,m=false)=>metric?((m?Math.ceil(v*2540-1e-8)/100:v*25.4).toFixed(m?2:3)+' mm'):Number(v.toFixed(3))+' in';
+ el('size').textContent=fmt(width)+' × '+fmt(height);
+ el('inside').textContent=fmt(inner,true);el('outside').textContent=fmt(outer,true);
+ const scale=188/height,x=120-width*scale/2;
+ function box(id,a,c,d,e){for(const [k,v] of Object.entries({x:x+a*scale,y:10+c*scale,width:d*scale,height:e*scale}))el(id).setAttribute(k,v)}
+ box('page',0,0,width,height);box('cut',0,(height-h)/2,w,h);box('safe',inner,outer,width-inner-outer,height-2*outer);
+ el('err').textContent='';el('results').hidden=false;el('print').disabled=false;
+ }catch(e){el('err').textContent=e.message;el('results').hidden=true;el('print').disabled=true}
+}
+el('controls').oninput=update;el('controls').onsubmit=e=>e.preventDefault();el('print').onclick=()=>window.print();update();
+</script></html>
+
